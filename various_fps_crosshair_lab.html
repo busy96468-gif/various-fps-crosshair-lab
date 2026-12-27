@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Various FPS — Crosshair Lab</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Rajdhani (Tactical Headings), Inter (UI), JetBrains Mono (Code) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0b0d12',
+            slatecard: '#131722',
+            slatehover: '#1a2030',
+            crimson: '#ff2e4c',
+            goldaccent: '#e5b84b',
+          },
+          fontFamily: {
+            display: ['Rajdhani', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          boxShadow: {
+            glow: '0 0 24px -4px rgba(255, 46, 76, 0.45)',
+            goldglow: '0 0 20px -4px rgba(229, 184, 75, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Tactical Aesthetics */
+    body {
+      background-color: #0b0d12;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Animated subtle tactical grid background */
+    .tactical-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #1f2637;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #ff2e4c;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(255, 46, 76, 0.65);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #ff4762;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #ff2e4c;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(255, 46, 76, 0.65);
+      transition: transform 0.15s ease;
+    }
+
+    /* Toggle Switch Styling */
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #ff2e4c;
+      box-shadow: 0 0 12px rgba(255, 46, 76, 0.45);
+    }
+    .toggle-checkbox:checked + .toggle-label .toggle-dot {
+      transform: translateX(18px);
+    }
+
+    /* Subtle pulse for crosshair motif */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 0.85; }
+    }
+    .pulse-motif {
+      animation: subtlePulse 4s ease-in-out infinite;
+    }
+
+    /* Toast animation */
+    @keyframes slideUpFade {
+      0% { opacity: 0; transform: translate(-50%, 12px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Scrollbar refinement */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0d12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232a3d;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #ff2e4c;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col tactical-grid selection:bg-crimson/30 selection:text-white">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-obsidian/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-lg bg-crimson/15 border border-crimson/40 flex items-center justify-center shadow-glow group-hover:bg-crimson/25 transition">
+          <!-- Custom Crosshair SVG Logo Mark -->
+          <svg class="w-5 h-5 text-crimson" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+            <line x1="12" y1="2" x2="12" y2="7" />
+            <line x1="12" y1="17" x2="12" y2="22" />
+            <line x1="2" y1="12" x2="7" y2="12" />
+            <line x1="17" y1="12" x2="22" y2="12" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="font-display font-bold text-2xl tracking-wider text-white leading-none">
+            VARIOUS <span class="text-crimson">FPS</span>
+          </span>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-widest uppercase bg-goldaccent/15 text-goldaccent border border-goldaccent/30">
+            CROSSHAIR LAB
+          </span>
+        </div>
+      </a>
+
+      <!-- YouTube Subscribe CTA -->
+      <a
+        href="https://www.youtube.com/@VariousFPS"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-crimson hover:bg-[#ff425e] text-white font-semibold text-xs sm:text-sm tracking-wide shadow-glow transition transform active:scale-95"
+      >
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+        </svg>
+        <span>Subscribe on YouTube</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Compact Hero / Presets Strip Header -->
+    <section class="relative overflow-hidden rounded-2xl bg-slatecard border border-white/10 p-4 sm:p-6">
+      <!-- Decorative background crosshair motif -->
+      <div class="pointer-events-none absolute -right-10 -top-10 w-56 h-56 opacity-10 pulse-motif">
+        <svg viewBox="0 0 100 100" class="w-full h-full text-crimson" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="50" cy="50" r="38" stroke-dasharray="6 4"/>
+          <circle cx="50" cy="50" r="22"/>
+          <line x1="50" y1="0" x2="50" y2="30"/>
+          <line x1="50" y1="70" x2="50" y2="100"/>
+          <line x1="0" y1="50" x2="30" y2="50"/>
+          <line x1="70" y1="50" x2="100" y2="50"/>
+        </svg>
+      </div>
+
+      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+          <h1 class="font-display font-bold text-2xl sm:text-3xl tracking-wide text-white uppercase">
+            Pro &amp; Community <span class="text-crimson">Presets</span>
+          </h1>
+          <p class="text-sm text-gray-400 mt-0.5">
+            Load a tournament-ready style instantly, dial in your pixels, and copy the authentic Valorant import code.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-goldaccent bg-goldaccent/10 border border-goldaccent/25 px-3 py-1.5 rounded-lg self-start md:self-auto">
+          <span class="w-2 h-2 rounded-full bg-goldaccent animate-pulse"></span>
+          <span>Champions 2024 Tactical Edition</span>
+        </div>
+      </div>
+
+      <!-- One-Click Preset Cards -->
+      <div id="presetsContainer" class="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Saved User Presets Row (hidden when empty) -->
+      <div id="savedPresetsSection" class="relative z-10 mt-4 pt-4 border-t border-white/10 hidden">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-widest text-gray-400">Your Saved Favorites</span>
+          <button id="clearSavedBtn" class="text-[11px] text-gray-500 hover:text-crimson transition">Clear all</button>
+        </div>
+        <div id="savedPresetsContainer" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- Desktop Split-View Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: Sticky Live Preview Canvas + Profile Code -->
+      <section class="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
+        <div class="rounded-2xl bg-slatecard border border-white/10 overflow-hidden shadow-xl">
+          <!-- Preview Toolbar -->
+          <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-[#0f131d]">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-crimson"></span>
+              <span class="font-display font-semibold tracking-wider text-sm uppercase text-gray-200">Live Preview</span>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="flex items-center gap-1 bg-obsidian p-1 rounded-lg border border-white/10">
+              <button data-zoom="1" class="zoom-btn px-2.5 py-1 rounded text-xs font-mono font-semibold bg-crimson text-white transition">1x</button>
+              <button data-zoom="2" class="zoom-btn px-2.5 py-1 rounded text-xs font-mono font-semibold text-gray-400 hover:text-white transition">2x</button>
+              <button data-zoom="4" class="zoom-btn px-2.5 py-1 rounded text-xs font-mono font-semibold text-gray-400 hover:text-white transition">4x</button>
+            </div>
+          </div>
+
+          <!-- Canvas Wrapper -->
+          <div id="canvasContainer" class="relative w-full aspect-[16/10] sm:aspect-[16/9] overflow-hidden select-none bg-[#0b0d12]">
+            <canvas id="previewCanvas" class="w-full h-full block"></canvas>
+
+            <!-- Subtle Corner HUD Badge -->
+            <div class="pointer-events-none absolute top-3 left-3 flex items-center gap-2">
+              <span id="envLabel" class="px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm border border-white/10 text-[10px] font-mono uppercase tracking-wider text-gray-200">
+                THE RANGE
+              </span>
+              <span id="bloomBadge" class="hidden px-2 py-0.5 rounded bg-crimson/80 text-[10px] font-mono uppercase tracking-wider text-white">
+                FIRING / MOVING
+              </span>
+            </div>
+          </div>
+
+          <!-- Environment & Preview Actions Bar -->
+          <div class="p-3 sm:p-4 border-t border-white/10 bg-[#0f131d] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Environment Switcher -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button data-env="range" class="env-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-crimson/60 bg-crimson/15 text-white transition">The Range</button>
+              <button data-env="ascent" class="env-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-slatecard text-gray-300 hover:border-white/25 transition">Ascent Mid</button>
+              <button data-env="dark" class="env-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-slatecard text-gray-300 hover:border-white/25 transition">Dark Night</button>
+              <button data-env="white" class="env-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-slatecard text-gray-300 hover:border-white/25 transition">Bright White</button>
+            </div>
+
+            <!-- Target & Bloom Toggles -->
+            <div class="flex items-center gap-2">
+              <button id="toggleDummyBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-goldaccent/50 bg-goldaccent/15 text-goldaccent transition">
+                Dummy: ON
+              </button>
+              <button id="toggleBloomBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-slatecard text-gray-300 hover:border-white/25 transition">
+                Move / Shoot
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authentic Valorant Profile Code Card -->
+        <div class="rounded-2xl bg-slatecard border border-white/10 p-4 space-y-3 shadow-lg">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-semibold tracking-wider text-sm uppercase text-gray-300">Valorant Profile Code</span>
+            <span class="text-[11px] font-mono text-gray-500">Import directly in-game</span>
+          </div>
+
+          <div class="flex items-stretch gap-2">
+            <div class="flex-1 min-w-0 bg-obsidian border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center">
+              <code id="profileCode" class="font-mono text-xs sm:text-sm text-goldaccent truncate w-full select-all">
+                0;P;c;5;h;0;f;0;0l;4;0o;2;0a;1;0f;0;1b;0
+              </code>
+            </div>
+            <button id="copyCodeBtn" class="px-4 sm:px-5 rounded-xl bg-crimson hover:bg-[#ff425e] text-white font-semibold text-sm shadow-glow transition transform active:scale-95 whitespace-nowrap">
+              Copy Code
+            </button>
+          </div>
+
+          <!-- Utility Action Buttons -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            <button id="randomBtn" class="px-3 py-2 rounded-lg bg-obsidian hover:bg-slatehover border border-white/10 text-xs font-medium text-gray-200 transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-goldaccent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              Randomize
+            </button>
+            <button id="resetBtn" class="px-3 py-2 rounded-lg bg-obsidian hover:bg-slatehover border border-white/10 text-xs font-medium text-gray-200 transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              Reset
+            </button>
+            <button id="savePresetBtn" class="px-3 py-2 rounded-lg bg-obsidian hover:bg-slatehover border border-white/10 text-xs font-medium text-gray-200 transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-crimson" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+              Save Preset
+            </button>
+            <button id="exportPngBtn" class="px-3 py-2 rounded-lg bg-goldaccent/15 hover:bg-goldaccent/25 border border-goldaccent/40 text-xs font-semibold text-goldaccent transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Export PNG
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Tabbed Valorant Crosshair Controls -->
+      <section class="lg:col-span-6">
+        <div class="rounded-2xl bg-slatecard border border-white/10 overflow-hidden shadow-xl">
+          <!-- Tabs Navigation -->
+          <div class="grid grid-cols-3 border-b border-white/10 bg-[#0f131d]">
+            <button data-tab="general" class="tab-btn py-3.5 font-display font-bold text-base tracking-wider uppercase border-b-2 border-crimson text-white bg-crimson/10 transition">
+              General
+            </button>
+            <button data-tab="inner" class="tab-btn py-3.5 font-display font-bold text-base tracking-wider uppercase border-b-2 border-transparent text-gray-400 hover:text-white transition">
+              Inner Lines
+            </button>
+            <button data-tab="outer" class="tab-btn py-3.5 font-display font-bold text-base tracking-wider uppercase border-b-2 border-transparent text-gray-400 hover:text-white transition">
+              Outer Lines
+            </button>
+          </div>
+
+          <!-- Controls Body -->
+          <div class="p-5 sm:p-6 space-y-6">
+
+            <!-- TAB: GENERAL -->
+            <div id="tab-general" class="tab-panel space-y-6">
+              <!-- Color Selection -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="text-sm font-semibold text-white">Crosshair Color</label>
+                  <span id="colorNameLabel" class="text-xs font-mono text-gray-400">White</span>
+                </div>
+                <div id="colorPresetsGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                  <!-- Populated by JS -->
+                </div>
+                <div class="flex items-center gap-3 pt-1">
+                  <label class="text-xs text-gray-400">Custom Hex:</label>
+                  <div class="flex items-center gap-2 bg-obsidian border border-white/10 rounded-lg px-2.5 py-1.5">
+                    <input id="customColorPicker" type="color" value="#ffffff" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+                    <input id="customColorHex" type="text" value="#FFFFFF" maxlength="7" class="w-20 bg-transparent text-xs font-mono text-white uppercase focus:outline-none" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="h-px bg-white/10"></div>
+
+              <!-- Outlines -->
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-sm font-semibold text-white">Outlines</h3>
+                    <p class="text-xs text-gray-400">Dark border around lines &amp; dot for contrast</p>
+                  </div>
+                  <div class="relative inline-block w-11 h-6">
+                    <input id="outlines" type="checkbox" class="toggle-checkbox sr-only" />
+                    <label for="outlines" class="toggle-label block w-11 h-6 rounded-full bg-[#242b3d] cursor-pointer transition-colors">
+                      <span class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="space-y-2">
+                    <div class="flex justify-between text-xs">
+                      <span class="text-gray-300">Outline Opacity</span>
+                      <span id="val-outlineOpacity" class="font-mono text-goldaccent">0.50</span>
+                    </div>
+                    <input id="outlineOpacity" type="range" min="0" max="1" step="0.05" value="0.5" />
+                  </div>
+                  <div class="space-y-2">
+                    <div class="flex justify-between text-xs">
+                      <span class="text-gray-300">Outline Thickness</span>
+                      <span id="val-outlineThickness" class="font-mono text-goldaccent">1</span>
+                    </div>
+                    <input id="outlineThickness" type="range" min="1" max="6" step="1" value="1" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="h-px bg-white/10"></div>
+
+              <!-- Center Dot -->
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-sm font-semibold text-white">Center Dot</h3>
+                    <p class="text-xs text-gray-400">Sharp precision dot in the exact center</p>
+                  </div>
+                  <div class="relative inline-block w-11 h-6">
+                    <input id="centerDot" type="checkbox" class="toggle-checkbox sr-only" />
+                    <label for="centerDot" class="toggle-label block w-11 h-6 rounded-full bg-[#242b3d] cursor-pointer transition-colors">
+                      <span class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="space-y-2">
+                    <div class="flex justify-between text-xs">
+                      <span class="text-gray-300">Center Dot Opacity</span>
+                      <span id="val-centerDotOpacity" class="font-mono text-goldaccent">1.00</span>
+                    </div>
+                    <input id="centerDotOpacity" type="range" min="0" max="1" step="0.05" value="1" />
+                  </div>
+                  <div class="space-y-2">
+                    <div class="flex justify-between text-xs">
+                      <span class="text-gray-300">Center Dot Thickness</span>
+                      <span id="val-centerDotThickness" class="font-mono text-goldaccent">2</span>
+                    </div>
+                    <input id="centerDotThickness" type="range" min="1" max="6" step="1" value="2" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB: INNER LINES -->
+            <div id="tab-inner" class="tab-panel space-y-5 hidden">
+              <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Show Inner Lines</h3>
+                  <p class="text-xs text-gray-400">Primary precision reticle lines</p>
+                </div>
+                <div class="relative inline-block w-11 h-6">
+                  <input id="innerShow" type="checkbox" class="toggle-checkbox sr-only" checked />
+                  <label for="innerShow" class="toggle-label block w-11 h-6 rounded-full bg-[#242b3d] cursor-pointer transition-colors">
+                    <span class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-gray-300">Inner Line Opacity</span>
+                    <span id="val-innerOpacity" class="font-mono text-goldaccent">1.00</span>
+                  </div>
+                  <input id="innerOpacity" type="range" min="0" max="1" step="0.05" value="1" />
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-gray-300">Inner Line Length</span>
+                    <span id="val-innerLength" class="font-mono text-goldaccent">4</span>
+                  </div>
+                  <input id="innerLength" type="range" min="0" max="20" step="1" value="4" />
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-gray-300">Inner Line Thickness</span>
+                    <span id="val-innerThickness" class="font-mono text-goldaccent">2</span>
+                  </div>
+                  <input id="innerThickness" type="range" min="1" max="10" step="1" value="2" />
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-gray-300">Inner Line Offset</span>
+                    <span id="val-innerOffset" class="font-mono text-goldaccent">2</span>
+                  </div>
+                  <input id="innerOffset" type="range" min="0" max="20" step="1" value="2" />
+                </div>
+              </div>
+
+              <div class="h-px bg-white/10"></div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex items-center justify-between p-3 rounded-xl bg-obsidian border border-white/10">
+                  <span class="text-xs font-medium text-gray-200">Movement Error</span>
+                  <div class="relative inline-block w-11 h-6">
+                    <input id="innerMoveError" type="checkbox" class="toggle-checkbox sr-only" />
+                    <label for="innerMoveError" class="toggle-label block w-11 h-6 rounded-full bg-[#242b3d] cursor-pointer transition-colors">
+                      <span class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-xl bg-obsidian border border-white/10">
+                  <span class="text-xs font-medium text-gray-200">Firing Error</span>
+                  <div class="relative inline-block w-11 h-6">
+                    <input id="innerFireError" type="checkbox" class="toggle-checkbox sr-only" />
+                    <label for="innerFireError" class="toggle-label block w-11 h-6 rounded-full bg-[#242b3d] cursor-pointer transition-colors">
+                      <span class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB: OUTER LINES -->
+            <div id="tab-outer" class="tab-panel space-y-5 hidden">
+              <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Show Outer Lines</h3>
+                  <p class="text-xs text-gray-400">Secondary outer brackets &amp; dynamic spray indicators</p>
+                </div>
+                <div class="relative inline-block w-11 h-6">
+                  <input id="outerShow" type="checkbox" class="toggle-checkbox sr-only" />
+                  <label for="outerShow" class="toggle-label block w-11 h-6 rounded-full bg-[#242b3d] cursor-pointer transition-colors">
+                    <span class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-gray-300">Outer Line Opacity</span>
+                    <span id="val-outerOpacity" class="font-mono text-goldaccent">0.35</span>
+                  </div>
+                  <input id="outerOpacity" type="range" min="0" max="1" step="0.05" value="0.35" />
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-gray-300">Outer Line Length</span>
+                    <span id="val-outerLength" class="font-mono text-goldaccent">2</span>
+                  </div>
+                  <input id="outerLength" type="range" min="0" max="10" step="1" value="2" />
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-gray-300">Outer Line Thickness</span>
+                    <span id="val-outerThickness" class="font-mono text-goldaccent">2</span>
+                  </div>
+                  <input id="outerThickness" type="range" min="1" max="10" step="1" value="2" />
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-gray-300">Outer Line Offset</span>
+                    <span id="val-outerOffset" class="font-mono text-goldaccent">10</span>
+                  </div>
+                  <input id="outerOffset" type="range" min="0" max="40" step="1" value="10" />
+                </div>
+              </div>
+
+              <div class="h-px bg-white/10"></div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex items-center justify-between p-3 rounded-xl bg-obsidian border border-white/10">
+                  <span class="text-xs font-medium text-gray-200">Movement Error</span>
+                  <div class="relative inline-block w-11 h-6">
+                    <input id="outerMoveError" type="checkbox" class="toggle-checkbox sr-only" checked />
+                    <label for="outerMoveError" class="toggle-label block w-11 h-6 rounded-full bg-[#242b3d] cursor-pointer transition-colors">
+                      <span class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-xl bg-obsidian border border-white/10">
+                  <span class="text-xs font-medium text-gray-200">Firing Error</span>
+                  <div class="relative inline-block w-11 h-6">
+                    <input id="outerFireError" type="checkbox" class="toggle-checkbox sr-only" checked />
+                    <label for="outerFireError" class="toggle-label block w-11 h-6 rounded-full bg-[#242b3d] cursor-pointer transition-colors">
+                      <span class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Compact Footer -->
+  <footer class="border-t border-white/10 mt-12 py-6 bg-obsidian/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-bold text-sm text-white tracking-wider">VARIOUS <span class="text-crimson">FPS</span></span>
+        <span>•</span>
+        <span>Built for Various FPS Community</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="https://www.youtube.com/@VariousFPS" target="_blank" rel="noopener noreferrer" class="hover:text-crimson transition">
+          youtube.com/@VariousFPS
+        </a>
+        <span>Not affiliated with Riot Games.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slatecard border border-crimson/50 shadow-glow text-sm font-medium text-white flex items-center gap-2">
+    <svg class="w-4 h-4 text-crimson" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Valorant Official Color Presets ---
+      const COLOR_PRESETS = [
+        { id: 0, name: 'White', hex: '#FFFFFF' },
+        { id: 1, name: 'Green', hex: '#00FF00' },
+        { id: 2, name: 'Yellow Green', hex: '#7FFF00' },
+        { id: 3, name: 'Green Yellow', hex: '#DFFF00' },
+        { id: 4, name: 'Yellow', hex: '#FFFF00' },
+        { id: 5, name: 'Cyan', hex: '#00FFFF' },
+        { id: 6, name: 'Pink', hex: '#FF00FF' },
+        { id: 7, name: 'Red', hex: '#FF0000' }
+      ];
+
+      // --- Pro & Community Presets ---
+      const DEFAULT_STATE = {
+        colorIndex: 0,
+        customColor: '#FFFFFF',
+        outlines: false,
+        outlineOpacity: 0.5,
+        outlineThickness: 1,
+        centerDot: false,
+        centerDotOpacity: 1,
+        centerDotThickness: 2,
+        innerShow: true,
+        innerOpacity: 1,
+        innerLength: 4,
+        innerThickness: 2,
+        innerOffset: 2,
+        innerMoveError: false,
+        innerFireError: false,
+        outerShow: false,
+        outerOpacity: 0.35,
+        outerLength: 2,
+        outerThickness: 2,
+        outerOffset: 10,
+        outerMoveError: true,
+        outerFireError: true
+      };
+
+      const PRO_PRESETS = [
+        {
+          name: 'Various FPS Main',
+          tag: 'Signature',
+          state: { ...DEFAULT_STATE, colorIndex: 0, customColor: '#FFFFFF', outlines: true, outlineOpacity: 0.5, outlineThickness: 1, innerShow: true, innerLength: 4, innerThickness: 2, innerOffset: 2, outerShow: false }
+        },
+        {
+          name: 'Reyna 1-Tap Dot',
+          tag: 'Precision',
+          state: { ...DEFAULT_STATE, colorIndex: 5, customColor: '#00FFFF', outlines: true, outlineOpacity: 0.85, outlineThickness: 1, centerDot: true, centerDotOpacity: 1, centerDotThickness: 3, innerShow: false, outerShow: false }
+        },
+        {
+          name: 'Champions Vandal',
+          tag: 'Esports',
+          state: { ...DEFAULT_STATE, colorIndex: 7, customColor: '#FF2E4C', outlines: true, outlineOpacity: 0.65, outlineThickness: 1, innerShow: true, innerLength: 3, innerThickness: 2, innerOffset: 2, outerShow: true, outerOpacity: 0.5, outerLength: 2, outerThickness: 2, outerOffset: 12, outerMoveError: false, outerFireError: true }
+        },
+        {
+          name: 'Radiant Spray',
+          tag: 'Tracking',
+          state: { ...DEFAULT_STATE, colorIndex: 1, customColor: '#00FF00', outlines: false, innerShow: true, innerOpacity: 1, innerLength: 5, innerThickness: 2, innerOffset: 3, outerShow: false }
+        },
+        {
+          name: 'Hollow Box',
+          tag: 'Minimal',
+          state: { ...DEFAULT_STATE, colorIndex: 6, customColor: '#FF00FF', outlines: true, outlineOpacity: 0.75, outlineThickness: 1, innerShow: true, innerOpacity: 1, innerLength: 1, innerThickness: 4, innerOffset: 2, outerShow: false }
+        }
+      ];
+
+      // --- App State ---
+      let state = { ...PRO_PRESETS[0].state };
+      let currentEnv = 'range';
+      let currentZoom = 1;
+      let showDummy = true;
+      let bloomActive = false;
+      let bloomPhase = 0;
+      let toastTimer = null;
+
+      const STORAGE_KEY = 'variousfps_saved_crosshairs_v1';
+
+      // --- DOM Elements ---
+      const canvas = document.getElementById('previewCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasContainer = document.getElementById('canvasContainer');
+      const profileCodeEl = document.getElementById('profileCode');
+      const toastEl = document.getElementById('toast');
+      const toastMsgEl = document.getElementById('toastMsg');
+
+      // --- Toast Helper ---
+      function showToast(message) {
+        toastMsgEl.textContent = message;
+        toastEl.classList.remove('hidden', 'toast-enter');
+        void toastEl.offsetWidth; // trigger reflow
+        toastEl.classList.add('toast-enter');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 2200);
+      }
+
+      // --- Valorant Profile Code Generator ---
+      function generateProfileCode(s) {
+        const parts = ['0', 'P'];
+
+        // Color
+        if (s.colorIndex === 8) {
+          parts.push('c;8', 'u;' + s.customColor.replace('#', '').toUpperCase() + 'FF');
+        } else {
+          parts.push('c;' + s.colorIndex);
+        }
+
+        // Outlines
+        parts.push('h;' + (s.outlines ? '1' : '0'));
+        if (s.outlines) {
+          parts.push('t;' + s.outlineThickness);
+          parts.push('o;' + Number(s.outlineOpacity).toFixed(2).replace(/\.?0+$/, ''));
+        }
+
+        // Center Dot
+        if (s.centerDot) {
+          parts.push('d;1');
+          parts.push('z;' + s.centerDotThickness);
+          parts.push('a;' + Number(s.centerDotOpacity).toFixed(2).replace(/\.?0+$/, ''));
+        }
+
+        // Firing error fade disabled for clean preview
+        parts.push('f;0');
+
+        // Inner Lines
+        parts.push('0b;' + (s.innerShow ? '1' : '0'));
+        if (s.innerShow) {
+          parts.push('0l;' + s.innerLength);
+          parts.push('0t;' + s.innerThickness);
+          parts.push('0o;' + s.innerOffset);
+          parts.push('0a;' + Number(s.innerOpacity).toFixed(2).replace(/\.?0+$/, ''));
+          parts.push('0m;' + (s.innerMoveError ? '1' : '0'));
+          parts.push('0f;' + (s.innerFireError ? '1' : '0'));
+        }
+
+        // Outer Lines
+        parts.push('1b;' + (s.outerShow ? '1' : '0'));
+        if (s.outerShow) {
+          parts.push('1l;' + s.outerLength);
+          parts.push('1t;' + s.outerThickness);
+          parts.push('1o;' + s.outerOffset);
+          parts.push('1a;' + Number(s.outerOpacity).toFixed(2).replace(/\.?0+$/, ''));
+          parts.push('1m;' + (s.outerMoveError ? '1' : '0'));
+          parts.push('1f;' + (s.outerFireError ? '1' : '0'));
+        }
+
+        return parts.join(';');
+      }
+
+      // --- Draw Environment Background ---
+      function drawEnvironment(c, w, h) {
+        if (currentEnv === 'range') {
+          // Warm sunlit desert/stone tone
+          const grad = c.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, '#5a6f82');
+          grad.addColorStop(0.45, '#b89f82');
+          grad.addColorStop(0.46, '#9c8365');
+          grad.addColorStop(1, '#5e4e3a');
+          c.fillStyle = grad;
+          c.fillRect(0, 0, w, h);
+
+          // Subtle architectural blocks
+          c.fillStyle = 'rgba(40, 32, 24, 0.25)';
+          c.fillRect(w * 0.08, h * 0.22, w * 0.16, h * 0.35);
+          c.fillRect(w * 0.76, h * 0.18, w * 0.18, h * 0.42);
+        } else if (currentEnv === 'ascent') {
+          // Blue-grey & terracotta mid aesthetic
+          const grad = c.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, '#37485e');
+          grad.addColorStop(0.5, '#58677a');
+          grad.addColorStop(0.51, '#6b5349');
+          grad.addColorStop(1, '#3d302b');
+          c.fillStyle = grad;
+          c.fillRect(0, 0, w, h);
+
+          // Mid archway silhouette
+          c.fillStyle = 'rgba(25, 30, 40, 0.3)';
+          c.fillRect(0, h * 0.15, w * 0.22, h * 0.85);
+          c.fillRect(w * 0.78, h * 0.15, w * 0.22, h * 0.85);
+        } else if (currentEnv === 'dark') {
+          c.fillStyle = '#0b0d12';
+          c.fillRect(0, 0, w, h);
+          c.strokeStyle = 'rgba(255,255,255,0.04)';
+          c.lineWidth = 1;
+          const step = 32;
+          for (let x = 0; x < w; x += step) {
+            c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+          }
+          for (let y = 0; y < h; y += step) {
+            c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+          }
+        } else {
+          // Bright white contrast check
+          c.fillStyle = '#f3f4f6';
+          c.fillRect(0, 0, w, h);
+          c.strokeStyle = 'rgba(0,0,0,0.05)';
+          c.lineWidth = 1;
+          const step = 32;
+          for (let x = 0; x < w; x += step) {
+            c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+          }
+          for (let y = 0; y < h; y += step) {
+            c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+          }
+        }
+
+        // Subtle Head-Height Target Dummy / Silhouette
+        if (showDummy) {
+          const cx = w / 2;
+          const cy = h / 2;
+          c.save();
+          // Shoulders / torso
+          c.fillStyle = currentEnv === 'white' ? 'rgba(30, 35, 45, 0.22)' : 'rgba(25, 29, 38, 0.72)';
+          c.strokeStyle = currentEnv === 'white' ? 'rgba(0,0,0,0.25)' : 'rgba(255, 255, 255, 0.14)';
+          c.lineWidth = 1.5;
+
+          c.beginPath();
+          c.roundRect(cx - 46, cy + 28, 92, h - (cy + 10), [36, 36, 0, 0]);
+          c.fill();
+          c.stroke();
+
+          // Neck
+          c.fillRect(cx - 12, cy + 16, 24, 18);
+
+          // Head centered right on crosshair for 1-tap inspection
+          c.beginPath();
+          c.ellipse(cx, cy, 22, 26, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+
+          // Subtle crimson tactical highlight ring around head
+          c.strokeStyle = 'rgba(255, 46, 76, 0.35)';
+          c.setLineDash([4, 4]);
+          c.beginPath();
+          c.arc(cx, cy, 32, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+      }
+
+      // --- Core Crosshair Drawing Function (reused for Preview & PNG Export) ---
+      function drawCrosshair(c, cx, cy, zoom, extraBloom) {
+        const s = state;
+        const color = s.customColor;
+
+        const drawRectWithOutline = (x, y, rw, rh, alpha) => {
+          if (rw <= 0 || rh <= 0 || alpha <= 0) return;
+
+          if (s.outlines && s.outlineOpacity > 0 && s.outlineThickness > 0) {
+            const ot = s.outlineThickness * zoom;
+            c.fillStyle = `rgba(0, 0, 0, ${s.outlineOpacity})`;
+            c.fillRect(
+              Math.round(x - ot),
+              Math.round(y - ot),
+              Math.round(rw + ot * 2),
+              Math.round(rh + ot * 2)
+            );
+          }
+
+          c.save();
+          c.globalAlpha = alpha;
+          c.fillStyle = color;
+          c.fillRect(Math.round(x), Math.round(y), Math.round(rw), Math.round(rh));
+          c.restore();
+        };
+
+        // Inner Lines
+        if (s.innerShow && s.innerLength > 0 && s.innerThickness > 0) {
+          const len = s.innerLength * zoom;
+          const thk = s.innerThickness * zoom;
+          const bloom = (s.innerMoveError || s.innerFireError) ? extraBloom * zoom : 0;
+          const off = (s.innerOffset * zoom) + bloom;
+
+          // Top
+          drawRectWithOutline(cx - thk / 2, cy - off - len, thk, len, s.innerOpacity);
+          // Bottom
+          drawRectWithOutline(cx - thk / 2, cy + off, thk, len, s.innerOpacity);
+          // Left
+          drawRectWithOutline(cx - off - len, cy - thk / 2, len, thk, s.innerOpacity);
+          // Right
+          drawRectWithOutline(cx + off, cy - thk / 2, len, thk, s.innerOpacity);
+        }
+
+        // Outer Lines
+        if (s.outerShow && s.outerLength > 0 && s.outerThickness > 0) {
+          const len = s.outerLength * zoom;
+          const thk = s.outerThickness * zoom;
+          const bloom = (s.outerMoveError || s.outerFireError) ? extraBloom * 1.45 * zoom : 0;
+          const off = (s.outerOffset * zoom) + bloom;
+
+          drawRectWithOutline(cx - thk / 2, cy - off - len, thk, len, s.outerOpacity);
+          drawRectWithOutline(cx - thk / 2, cy + off, thk, len, s.outerOpacity);
+          drawRectWithOutline(cx - off - len, cy - thk / 2, len, thk, s.outerOpacity);
+          drawRectWithOutline(cx + off, cy - thk / 2, len, thk, s.outerOpacity);
+        }
+
+        // Center Dot
+        if (s.centerDot && s.centerDotThickness > 0) {
+          const d = s.centerDotThickness * zoom;
+          drawRectWithOutline(cx - d / 2, cy - d / 2, d, d, s.centerDotOpacity);
+        }
+      }
+
+      // --- Canvas Resize & Render Loop ---
+      function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function renderFrame() {
+        const rect = canvasContainer.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        ctx.clearRect(0, 0, w, h);
+        drawEnvironment(ctx, w, h);
+
+        let extraBloom = 0;
+        if (bloomActive) {
+          bloomPhase += 0.08;
+          extraBloom = (Math.sin(bloomPhase) * 0.5 + 0.5) * 10;
+        }
+
+        drawCrosshair(ctx, w / 2, h / 2, currentZoom, extraBloom);
+
+        if (bloomActive) {
+          requestAnimationFrame(renderFrame);
+        }
+      }
+
+      // --- Sync UI Inputs with State ---
+      function syncUIFromState() {
+        // Color presets active ring
+        document.querySelectorAll('.color-swatch').forEach(btn => {
+          const id = Number(btn.dataset.colorId);
+          if (id === state.colorIndex) {
+            btn.classList.add('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-slatecard', 'scale-105');
+          } else {
+            btn.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-slatecard', 'scale-105');
+          }
+        });
+
+        const presetObj = COLOR_PRESETS.find(c => c.id === state.colorIndex);
+        document.getElementById('colorNameLabel').textContent = presetObj ? presetObj.name : 'Custom';
+        document.getElementById('customColorPicker').value = state.customColor;
+        document.getElementById('customColorHex').value = state.customColor.toUpperCase();
+
+        // Checkboxes
+        const checks = [
+          'outlines', 'centerDot', 'innerShow', 'innerMoveError',
+          'innerFireError', 'outerShow', 'outerMoveError', 'outerFireError'
+        ];
+        checks.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.checked = Boolean(state[id]);
+        });
+
+        // Sliders
+        const sliders = [
+          'outlineOpacity', 'outlineThickness', 'centerDotOpacity', 'centerDotThickness',
+          'innerOpacity', 'innerLength', 'innerThickness', 'innerOffset',
+          'outerOpacity', 'outerLength', 'outerThickness', 'outerOffset'
+        ];
+        sliders.forEach(id => {
+          const el = document.getElementById(id);
+          const label = document.getElementById('val-' + id);
+          if (el) el.value = state[id];
+          if (label) {
+            const isFloat = id.toLowerCase().includes('opacity');
+            label.textContent = isFloat ? Number(state[id]).toFixed(2) : state[id];
+          }
+        });
+
+        // Update Profile Code
+        profileCodeEl.textContent = generateProfileCode(state);
+
+        if (!bloomActive) renderFrame();
+      }
+
+      // --- Populate Color Presets Grid ---
+      function buildColorPresets() {
+        const grid = document.getElementById('colorPresetsGrid');
+        grid.innerHTML = '';
+        COLOR_PRESETS.forEach(c => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = c.name;
+          btn.dataset.colorId = c.id;
+          btn.className = 'color-swatch h-9 rounded-lg border border-white/20 transition transform hover:scale-105';
+          btn.style.backgroundColor = c.hex;
+          btn.addEventListener('click', () => {
+            state.colorIndex = c.id;
+            state.customColor = c.hex;
+            syncUIFromState();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      // --- Populate Pro Presets Strip ---
+      function buildProPresets() {
+        const container = document.getElementById('presetsContainer');
+        container.innerHTML = '';
+        PRO_PRESETS.forEach(p => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'text-left p-3 rounded-xl bg-obsidian hover:bg-slatehover border border-white/10 hover:border-crimson/50 transition group flex flex-col gap-1';
+          card.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-goldaccent">${p.tag}</span>
+              <span class="w-2.5 h-2.5 rounded-full border border-white/30" style="background-color:${p.state.customColor}"></span>
+            </div>
+            <span class="font-display font-bold text-base text-white group-hover:text-crimson transition leading-tight">${p.name}</span>
+          `;
+          card.addEventListener('click', () => {
+            state = { ...p.state };
+            syncUIFromState();
+            showToast(`Loaded "${p.name}"`);
+          });
+          container.appendChild(card);
+        });
+      }
+
+      // --- LocalStorage Saved Presets ---
+      function loadSavedPresets() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function renderSavedPresets() {
+        const list = loadSavedPresets();
+        const section = document.getElementById('savedPresetsSection');
+        const container = document.getElementById('savedPresetsContainer');
+        if (!list.length) {
+          section.classList.add('hidden');
+          return;
+        }
+        section.classList.remove('hidden');
+        container.innerHTML = '';
+        list.forEach((item, idx) => {
+          const pill = document.createElement('div');
+          pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-obsidian border border-white/15 text-xs text-gray-200';
+          pill.innerHTML = `
+            <button class="flex items-center gap-1.5 hover:text-crimson transition">
+              <span class="w-2 h-2 rounded-full" style="background:${item.state.customColor}"></span>
+              <span class="font-medium">${item.name}</span>
+            </button>
+            <button class="text-gray-500 hover:text-crimson ml-1" title="Remove">&times;</button>
+          `;
+          pill.querySelector('button:first-child').addEventListener('click', () => {
+            state = { ...item.state };
+            syncUIFromState();
+            showToast(`Loaded "${item.name}"`);
+          });
+          pill.querySelector('button:last-child').addEventListener('click', () => {
+            const updated = loadSavedPresets().filter((_, i) => i !== idx);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+            renderSavedPresets();
+          });
+          container.appendChild(pill);
+        });
+      }
+
+      // --- Bind Control Events ---
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => {
+              b.classList.remove('border-crimson', 'text-white', 'bg-crimson/10');
+              b.classList.add('border-transparent', 'text-gray-400');
+            });
+            btn.classList.add('border-crimson', 'text-white', 'bg-crimson/10');
+            btn.classList.remove('border-transparent', 'text-gray-400');
+
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById('tab-' + target).classList.remove('hidden');
+          });
+        });
+
+        // Custom color picker
+        document.getElementById('customColorPicker').addEventListener('input', (e) => {
+          state.colorIndex = 8;
+          state.customColor = e.target.value.toUpperCase();
+          syncUIFromState();
+        });
+        document.getElementById('customColorHex').addEventListener('change', (e) => {
+          let val = e.target.value.trim();
+          if (!val.startsWith('#')) val = '#' + val;
+          if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+            state.colorIndex = 8;
+            state.customColor = val.toUpperCase();
+            syncUIFromState();
+          }
+        });
+
+        // Checkboxes
+        document.querySelectorAll('input[type="checkbox"]').forEach(el => {
+          el.addEventListener('change', () => {
+            state[el.id] = el.checked;
+            syncUIFromState();
+          });
+        });
+
+        // Sliders
+        document.querySelectorAll('input[type="range"]').forEach(el => {
+          el.addEventListener('input', () => {
+            state[el.id] = Number(el.value);
+            syncUIFromState();
+          });
+        });
+
+        // Zoom buttons
+        document.querySelectorAll('.zoom-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentZoom = Number(btn.dataset.zoom);
+            document.querySelectorAll('.zoom-btn').forEach(b => {
+              b.classList.remove('bg-crimson', 'text-white');
+              b.classList.add('text-gray-400');
+            });
+            btn.classList.add('bg-crimson', 'text-white');
+            btn.classList.remove('text-gray-400');
+            if (!bloomActive) renderFrame();
+          });
+        });
+
+        // Environment switcher
+        const envNames = { range: 'THE RANGE', ascent: 'ASCENT MID', dark: 'DARK NIGHT', white: 'BRIGHT WHITE' };
+        document.querySelectorAll('.env-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentEnv = btn.dataset.env;
+            document.getElementById('envLabel').textContent = envNames[currentEnv];
+            document.querySelectorAll('.env-btn').forEach(b => {
+              b.classList.remove('border-crimson/60', 'bg-crimson/15', 'text-white');
+              b.classList.add('border-white/10', 'bg-slatecard', 'text-gray-300');
+            });
+            btn.classList.add('border-crimson/60', 'bg-crimson/15', 'text-white');
+            btn.classList.remove('border-white/10', 'bg-slatecard', 'text-gray-300');
+            if (!bloomActive) renderFrame();
+          });
+        });
+
+        // Target dummy toggle
+        document.getElementById('toggleDummyBtn').addEventListener('click', (e) => {
+          showDummy = !showDummy;
+          e.currentTarget.textContent = showDummy ? 'Dummy: ON' : 'Dummy: OFF';
+          e.currentTarget.className = showDummy
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium border border-goldaccent/50 bg-goldaccent/15 text-goldaccent transition'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-slatecard text-gray-400 transition';
+          if (!bloomActive) renderFrame();
+        });
+
+        // Move/Shoot bloom toggle
+        document.getElementById('toggleBloomBtn').addEventListener('click', (e) => {
+          bloomActive = !bloomActive;
+          document.getElementById('bloomBadge').classList.toggle('hidden', !bloomActive);
+          e.currentTarget.className = bloomActive
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium border border-crimson/60 bg-crimson/20 text-white transition'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-slatecard text-gray-300 hover:border-white/25 transition';
+          if (bloomActive) {
+            renderFrame();
+          } else {
+            bloomPhase = 0;
+            renderFrame();
+          }
+        });
+
+        // Copy Profile Code (iframe-safe execCommand fallback)
+        document.getElementById('copyCodeBtn').addEventListener('click', () => {
+          const text = profileCodeEl.textContent.trim();
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('Copied to clipboard!');
+          } catch {
+            showToast('Copy failed — select manually');
+          }
+          document.body.removeChild(ta);
+        });
+
+        // Randomize
+        document.getElementById('randomBtn').addEventListener('click', () => {
+          const preset = COLOR_PRESETS[Math.floor(Math.random() * COLOR_PRESETS.length)];
+          state = {
+            ...DEFAULT_STATE,
+            colorIndex: preset.id,
+            customColor: preset.hex,
+            outlines: Math.random() > 0.35,
+            outlineOpacity: Number((Math.random() * 0.7 + 0.3).toFixed(2)),
+            outlineThickness: Math.floor(Math.random() * 2) + 1,
+            centerDot: Math.random() > 0.55,
+            centerDotThickness: Math.floor(Math.random() * 3) + 1,
+            innerShow: true,
+            innerLength: Math.floor(Math.random() * 8) + 2,
+            innerThickness: Math.floor(Math.random() * 3) + 1,
+            innerOffset: Math.floor(Math.random() * 6),
+            outerShow: Math.random() > 0.65,
+            outerLength: Math.floor(Math.random() * 4) + 1,
+            outerThickness: Math.floor(Math.random() * 3) + 1,
+            outerOffset: Math.floor(Math.random() * 14) + 6
+          };
+          syncUIFromState();
+          showToast('Randomized crosshair!');
+        });
+
+        // Reset
+        document.getElementById('resetBtn').addEventListener('click', () => {
+          state = { ...PRO_PRESETS[0].state };
+          syncUIFromState();
+          showToast('Reset to Various FPS Main');
+        });
+
+        // Save Preset to localStorage
+        document.getElementById('savePresetBtn').addEventListener('click', () => {
+          const list = loadSavedPresets();
+          const label = `Saved #${list.length + 1}`;
+          list.push({ name: label, state: { ...state } });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          renderSavedPresets();
+          showToast(`Saved "${label}" to favorites`);
+        });
+
+        document.getElementById('clearSavedBtn').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          renderSavedPresets();
+          showToast('Cleared saved presets');
+        });
+
+        // Export Transparent PNG
+        document.getElementById('exportPngBtn').addEventListener('click', () => {
+          const exportCanvas = document.createElement('canvas');
+          const size = 512;
+          exportCanvas.width = size;
+          exportCanvas.height = size;
+          const ectx = exportCanvas.getContext('2d');
+          drawCrosshair(ectx, size / 2, size / 2, 6, 0);
+          const link = document.createElement('a');
+          link.download = 'various-fps-crosshair.png';
+          link.href = exportCanvas.toDataURL('image/png');
+          link.click();
+          showToast('Exported transparent PNG!');
+        });
+
+        // Resize observer
+        window.addEventListener('resize', () => {
+          resizeCanvas();
+          if (!bloomActive) renderFrame();
+        });
+      }
+
+      // --- Initialize App ---
+      window.addEventListener('load', () => {
+        buildColorPresets();
+        buildProPresets();
+        renderSavedPresets();
+        bindEvents();
+        resizeCanvas();
+        syncUIFromState();
+      });
+    })();
+  </script>
+</body>
+</html>
