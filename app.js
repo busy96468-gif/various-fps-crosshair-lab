@@ -6,67 +6,80 @@
 
   let state = { color: '#ffffff', outline: true, outT: 1, dot: 1, lenX: 5, lenY: 5, thick: 2, gap: 3, alpha: 1, tShape: false, moveErr: false, fireErr: false };
   let zoom = 1, map = 'range', dummy = true, toastTimer = null;
+  let rollPages = [], pageIdx = -1, selectedRollIdx = -1;
 
   const notify = (msg) => {
     const el = $('liveToast'); el.textContent = msg; el.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
   };
   const codeOf = (s) => `0;P;c;${Math.max(0, COLORS.indexOf(s.color))};h;${s.dot ? 1 : 0};0t;${s.outline ? s.outT : 0};0l;${s.lenX};0v;${s.lenY};0o;${s.gap};0a;${s.alpha};1m;${s.moveErr ? 1 : 0};1f;${s.fireErr ? 1 : 0};s;${s.tShape ? 1 : 0}`;
+  const pxSizeOf = (s) => {
+    const spanX = (s.gap + s.lenX) * 2 + s.thick;
+    const spanY = (s.gap + s.lenY) * (s.tShape ? 1 : 2) + s.thick;
+    return Math.max(s.dot ? 3 : 2, spanX, spanY);
+  };
 
-  function draw(ctx, w, h, s, sc, bgMap, showDummy, transparent) {
+  function draw(ctx, w, h, s, sc, bgMap, showDummy, transparent, isMini = false) {
     ctx.clearRect(0, 0, w, h);
     if (!transparent) {
       ctx.fillStyle = bgMap === 'light' ? '#eef0f4' : bgMap === 'gray' ? '#525660' : bgMap === 'dark' ? '#0c0d10' : '#1f2126';
       ctx.fillRect(0, 0, w, h);
       if (showDummy) {
-        const cx = w / 2, cy = h / 2 + 12;
+        const botScale = isMini ? 0.68 : 1;
+        const cx = w / 2;
+        const cy = h / 2 + 39 * botScale;
         const dark = bgMap !== 'light';
         const armor = dark ? 'rgba(20, 22, 28, 0.92)' : 'rgba(31, 35, 44, 0.86)';
-        const trim = dark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(17, 24, 39, 0.28)';
+        const trim = dark ? 'rgba(255, 255, 255, 0.34)' : 'rgba(17, 24, 39, 0.45)';
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(botScale, botScale);
 
         // Torso & angled shoulder pads
         ctx.fillStyle = armor;
         ctx.beginPath();
-        ctx.moveTo(cx - 34, cy + 56);
-        ctx.lineTo(cx - 28, cy - 4);
-        ctx.lineTo(cx - 11, cy - 16);
-        ctx.lineTo(cx + 11, cy - 16);
-        ctx.lineTo(cx + 28, cy - 4);
-        ctx.lineTo(cx + 34, cy + 56);
+        ctx.moveTo(-34, 56);
+        ctx.lineTo(-28, -4);
+        ctx.lineTo(-11, -16);
+        ctx.lineTo(11, -16);
+        ctx.lineTo(28, -4);
+        ctx.lineTo(34, 56);
         ctx.closePath();
         ctx.fill();
 
         // Chest core & collar trim
         ctx.strokeStyle = trim;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.fillStyle = 'rgba(185, 28, 52, 0.45)';
-        ctx.fillRect(cx - 5, cy + 6, 10, 18);
+        ctx.fillRect(-5, 6, 10, 18);
 
         // Neck & Range Bot head shell
         ctx.fillStyle = armor;
-        ctx.fillRect(cx - 8, cy - 26, 16, 12);
+        ctx.fillRect(-8, -26, 16, 12);
         ctx.beginPath();
-        ctx.moveTo(cx - 15, cy - 48);
-        ctx.lineTo(cx, cy - 58);
-        ctx.lineTo(cx + 15, cy - 48);
-        ctx.lineTo(cx + 13, cy - 25);
-        ctx.lineTo(cx - 13, cy - 25);
+        ctx.moveTo(-15, -48);
+        ctx.lineTo(0, -58);
+        ctx.lineTo(15, -48);
+        ctx.lineTo(13, -25);
+        ctx.lineTo(-13, -25);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
         // Glowing eye/visor slit
         ctx.fillStyle = '#e11d48';
-        ctx.fillRect(cx - 10, cy - 42, 20, 5);
+        ctx.fillRect(-10, -42, 20, 5);
 
-        // Headshot hitbox ring
-        ctx.strokeStyle = 'rgba(217, 119, 36, 0.72)';
+        // Headshot hitbox ring (centered on crosshair)
+        ctx.strokeStyle = dark ? 'rgba(217, 119, 36, 0.85)' : 'rgba(185, 28, 52, 0.72)';
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.arc(cx, cy - 39, 21, 0, Math.PI * 2);
+        ctx.arc(0, -39, 21, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
       }
     }
     const cx = w / 2, cy = h / 2, g = s.gap * sc, t = Math.max(1, s.thick * sc), o = s.outline ? s.outT * sc : 0;
@@ -82,20 +95,50 @@
     if (s.dot) rect(cx - sc * 1.5, cy - sc * 1.5, sc * 3, sc * 3);
   }
 
-  function renderRoll() {
-    const grid = $('rollGrid'); grid.innerHTML = '';
-    for (let i = 0; i < 12; i++) {
-      const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function makeRollBatch() {
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    return Array.from({ length: 12 }, (_, i) => {
       const lx = Math.floor(Math.random() * 10);
-      const item = { color: pick(COLORS), outline: true, outT: pick([0,1,2]), dot: pick([0,1]), lenX: lx, lenY: pick([lx, Math.floor(Math.random() * 10)]), thick: pick([1,2,3]), gap: Math.floor(Math.random() * 8), alpha: pick([0.85,1]), tShape: Math.random() < 0.25, moveErr: false, fireErr: false, label: `Roll #${i + 1}` };
-      const card = document.createElement('div'); card.className = 'card';
+      return {
+        color: pick(COLORS), outline: true, outT: pick([0, 1, 2]), dot: pick([0, 1]),
+        lenX: lx, lenY: pick([lx, Math.floor(Math.random() * 10)]), thick: pick([1, 2, 3]),
+        gap: Math.floor(Math.random() * 8), alpha: pick([0.85, 1]),
+        tShape: Math.random() < 0.25, moveErr: false, fireErr: false, label: `Roll #${i + 1}`
+      };
+    });
+  }
+
+  function renderRollPage() {
+    const items = rollPages[pageIdx] || [];
+    const grid = $('rollGrid'); grid.innerHTML = '';
+    $('pageInfo').textContent = `Page ${pageIdx + 1} / ${rollPages.length}`;
+    $('prevPageBtn').disabled = pageIdx <= 0;
+    $('nextPageBtn').disabled = pageIdx >= rollPages.length - 1;
+
+    items.forEach((item, i) => {
+      const card = document.createElement('div');
+      card.className = `card${i === selectedRollIdx ? ' active' : ''}`;
       const cv = document.createElement('canvas'); cv.width = 160; cv.height = 84;
-      draw(cv.getContext('2d'), 160, 84, item, 1, 'range', true, false);
-      const cap = document.createElement('div'); cap.style.cssText = 'font-size:0.75rem;font-weight:600;color:var(--dim);margin-top:5px;'; cap.textContent = item.label;
-      card.append(cv, cap);
-      card.addEventListener('click', () => { state = Object.assign({}, item); sync(); notify(`Loaded ${item.label}`); });
+      draw(cv.getContext('2d'), 160, 84, item, 1, 'range', true, false, true);
+      const meta = document.createElement('div'); meta.className = 'card-meta';
+      meta.innerHTML = `<span>${item.label}</span><span class="px-badge">${pxSizeOf(item)} px</span>`;
+      card.append(cv, meta);
+      card.addEventListener('click', () => {
+        selectedRollIdx = i;
+        state = Object.assign({}, item);
+        sync();
+        renderRollPage();
+        notify(`Loaded ${item.label}`);
+      });
       grid.append(card);
-    }
+    });
+  }
+
+  function renderRoll() {
+    rollPages.push(makeRollBatch());
+    pageIdx = rollPages.length - 1;
+    selectedRollIdx = -1;
+    renderRollPage();
   }
 
   function renderEditor() {
@@ -117,7 +160,7 @@
 
   function sync() {
     const cv = $('previewCanvas');
-    draw(cv.getContext('2d'), cv.width, cv.height, state, zoom, map, dummy, false);
+    draw(cv.getContext('2d'), cv.width, cv.height, state, zoom, map, dummy, false, false);
     $('codeOut').textContent = codeOf(state);
     $('chkOutline').checked = state.outline; $('chkT').checked = state.tShape; $('chkMove').checked = state.moveErr; $('chkFire').checked = state.fireErr;
     renderEditor();
@@ -151,6 +194,9 @@
   $('chkMove').addEventListener('change', (e) => { state.moveErr = e.target.checked; sync(); });
   $('chkFire').addEventListener('change', (e) => { state.fireErr = e.target.checked; sync(); });
   $('rollTopBtn').addEventListener('click', () => { renderRoll(); notify('Rolled 12'); });
+  $('rollInlineBtn').addEventListener('click', () => { renderRoll(); notify('Rolled 12'); });
+  $('prevPageBtn').addEventListener('click', () => { if (pageIdx > 0) { pageIdx--; selectedRollIdx = -1; renderRollPage(); } });
+  $('nextPageBtn').addEventListener('click', () => { if (pageIdx < rollPages.length - 1) { pageIdx++; selectedRollIdx = -1; renderRollPage(); } });
   $('copyCodeBtn').addEventListener('click', () => copy(codeOf(state), 'Code copied'));
   $('copyLinkBtn').addEventListener('click', () => copy(`${location.href.split('#')[0]}#code=${encodeURIComponent(codeOf(state))}`, 'Link copied'));
   $('saveBtn').addEventListener('click', () => { const list = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); list.unshift(Object.assign({}, state)); localStorage.setItem(SAVE_KEY, JSON.stringify(list.slice(0, 18))); notify('Saved'); });
