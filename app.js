@@ -19,9 +19,54 @@
       ctx.fillStyle = bgMap === 'light' ? '#eef0f4' : bgMap === 'gray' ? '#525660' : bgMap === 'dark' ? '#0c0d10' : '#1f2126';
       ctx.fillRect(0, 0, w, h);
       if (showDummy) {
-        ctx.fillStyle = bgMap === 'light' ? 'rgba(17,24,39,0.22)' : 'rgba(255,255,255,0.14)';
-        ctx.beginPath(); ctx.arc(w / 2, h / 2 - 26, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(w / 2 - 22, h / 2 - 8, 44, 68);
+        const cx = w / 2, cy = h / 2 + 12;
+        const dark = bgMap !== 'light';
+        const armor = dark ? 'rgba(20, 22, 28, 0.92)' : 'rgba(31, 35, 44, 0.86)';
+        const trim = dark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(17, 24, 39, 0.28)';
+
+        // Torso & angled shoulder pads
+        ctx.fillStyle = armor;
+        ctx.beginPath();
+        ctx.moveTo(cx - 34, cy + 56);
+        ctx.lineTo(cx - 28, cy - 4);
+        ctx.lineTo(cx - 11, cy - 16);
+        ctx.lineTo(cx + 11, cy - 16);
+        ctx.lineTo(cx + 28, cy - 4);
+        ctx.lineTo(cx + 34, cy + 56);
+        ctx.closePath();
+        ctx.fill();
+
+        // Chest core & collar trim
+        ctx.strokeStyle = trim;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(185, 28, 52, 0.45)';
+        ctx.fillRect(cx - 5, cy + 6, 10, 18);
+
+        // Neck & Range Bot head shell
+        ctx.fillStyle = armor;
+        ctx.fillRect(cx - 8, cy - 26, 16, 12);
+        ctx.beginPath();
+        ctx.moveTo(cx - 15, cy - 48);
+        ctx.lineTo(cx, cy - 58);
+        ctx.lineTo(cx + 15, cy - 48);
+        ctx.lineTo(cx + 13, cy - 25);
+        ctx.lineTo(cx - 13, cy - 25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing eye/visor slit
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(cx - 10, cy - 42, 20, 5);
+
+        // Headshot hitbox ring
+        ctx.strokeStyle = 'rgba(217, 119, 36, 0.72)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy - 39, 21, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
     }
     const cx = w / 2, cy = h / 2, g = s.gap * sc, t = Math.max(1, s.thick * sc), o = s.outline ? s.outT * sc : 0;
@@ -100,7 +145,7 @@
 
   document.querySelectorAll('#zoomGroup button').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#zoomGroup button').forEach((x) => x.classList.remove('active')); b.classList.add('active'); zoom = Number(b.dataset.zoom); sync(); }));
   document.querySelectorAll('#mapGroup [data-map]').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#mapGroup [data-map]').forEach((x) => x.classList.remove('active')); b.classList.add('active'); map = b.dataset.map; sync(); }));
-  $('dummyBtn').addEventListener('click', () => { dummy = !dummy; $('dummyBtn').textContent = `Dummy: ${dummy ? 'ON' : 'OFF'}`; sync(); });
+  $('dummyBtn').addEventListener('click', () => { dummy = !dummy; $('dummyBtn').textContent = `Bot: ${dummy ? 'ON' : 'OFF'}`; sync(); });
   $('chkOutline').addEventListener('change', (e) => { state.outline = e.target.checked; sync(); });
   $('chkT').addEventListener('change', (e) => { state.tShape = e.target.checked; sync(); });
   $('chkMove').addEventListener('change', (e) => { state.moveErr = e.target.checked; sync(); });
