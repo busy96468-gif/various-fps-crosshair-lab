@@ -1,22 +1,107 @@
 (() => {
-  const COLORS = ['#ffffff', '#9ca3af', '#dc2626', '#6e1026', '#d97724', '#00f0ff', '#22c55e'];
+  const VAL_COLORS = [
+    { name: 'White', hex: '#ffffff' },
+    { name: 'Green', hex: '#00ff88' },
+    { name: 'Yellow Green', hex: '#88ff00' },
+    { name: 'Green Yellow', hex: '#d4ff00' },
+    { name: 'Yellow', hex: '#ffff00' },
+    { name: 'Cyan', hex: '#00f0ff' },
+    { name: 'Pink', hex: '#ff66cc' },
+    { name: 'Red', hex: '#ff3b5c' }
+  ];
   const YAW = { val: 0.07, cs: 0.022, apex: 0.022, ow: 0.0066, pubg: 0.0022 };
-  const SAVE_KEY = 'varfps_atk_split_v1';
+  const SAVE_KEY = 'varfps_atk_split_v3';
   const $ = (id) => document.getElementById(id);
 
-  let state = { color: '#ffffff', outline: true, outT: 1, dot: 1, lenX: 5, lenY: 5, thick: 2, gap: 3, alpha: 1, tShape: false, moveErr: false, fireErr: false };
+  // Verified codes collected from public listings (unverified until you test in-game)
+  const VERIFIED_PRESETS = [
+    { label: 'TenZ', code: '0;s;1;P;c;5;h;0;m;1;0l;4;0o;2;0a;1;0f;0;1b;0;S;c;4;o;1' },
+    { label: 'Demon1', code: '0;P;c;0;h;0;f;0;0l;3;0o;2;0a;1;0f;0;1b;0' },
+    { label: 'ScreaM', code: '0;P;c;5;o;0.286;d;1;f;0;0t;0;0l;0;0o;0;0a;1;0f;0;1b;0' },
+    { label: 'Less', code: '0;P;o;0;f;0;0t;1;0l;2;0o;0;0a;1;0f;0;1b;0' },
+    { label: 'Zekken', code: '0;P;h;0;f;0;0t;1;0l;3;0o;1;0a;1;0f;0;1b;0' },
+    { label: 'Jinggg', code: '0;s;1;P;c;1;o;1;0t;1;0l;2;0o;2;0a;1;0f;0;1b;0;S;c;5' },
+    { label: 'aspas', code: '0;P;c;5;o;1;d;1;z;3;f;0;0b;0;1b;0' },
+    { label: 'yay', code: '0;P;h;0;f;0;0l;4;0o;0;0a;1;0f;0;1b;0' },
+    { label: 'n4rrate', code: '0;P;c;1;o;1;0t;1;0l;5;0o;2;0a;1;0f;0;1b;0' },
+    { label: 'Sayf', code: '0;P;c;5;h;0;0l;2;0o;2;0a;1;0f;0;1b;0' },
+    { label: 'Boaster', code: '0;P;c;1;o;1;d;1;0l;0;0o;2;0a;1;0f;0;1t;0;1l;0;1o;0;1a;0' },
+    { label: 'Sacy', code: '0;P;h;0;f;0;0t;1;0l;4;0o;1;0a;1;0f;0;1t;3;1o;2;1a;1;1m;0;1f;0' },
+    { label: 'Cryocells', code: '0;P;h;0;f;0;0l;4;0o;0;0a;1;0f;0;1b;0' },
+    { label: 'Derke', code: '0;P;o;1;d;1;f;0;s;0;0t;0;0l;1;0o;0;0a;1;0f;0;1t;0;1l;1;1o;0;1a;1;1m;0;1f;0' },
+    { label: 'f0rsakeN', code: '0;P;o;1;f;0;0t;1;0l;1;0o;4;0a;1;0f;0;1t;1;1l;1;1o;3;1a;0;1m;0;1f;0' }
+  ];
+
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, Number.isFinite(n) ? n : min));
+
+  function parseValCode(raw, label = 'Custom') {
+    const code = String(raw || '').trim();
+    const parts = code.split(';');
+    const pIdx = parts.indexOf('P');
+    if (parts[0] !== '0' || pIdx === -1) return null;
+
+    const kv = {};
+    for (let i = pIdx + 1; i < parts.length - 1; i += 2) {
+      if (parts[i] === 'S' || parts[i] === 'A') break;
+      kv[parts[i]] = parts[i + 1];
+    }
+    const num = (k, d) => {
+      const v = Number(kv[k]);
+      return Number.isFinite(v) ? v : d;
+    };
+
+    const colorIdx = clamp(Math.round(num('c', 0)), 0, VAL_COLORS.length - 1);
+    const outOp = num('0b', 1);
+    const lenY = clamp(num('0l', 5), 0, 20);
+    const lenX = clamp(num('0v', lenY), 0, 20);
+    const outerOp = num('1b', 0);
+
+    return {
+      label,
+      rawCode: code,
+      colorIdx,
+      color: VAL_COLORS[colorIdx].hex,
+      outline: outOp > 0,
+      outT: clamp(num('0t', 1), 0, 6),
+      dot: num('h', num('d', 0)) ? 1 : 0,
+      dotT: clamp(num('t', num('z', 2)), 1, 6),
+      lenX,
+      lenY,
+      thick: clamp(num('0t', 2), 1, 10),
+      gap: clamp(num('0o', 3), 0, 20),
+      alpha: clamp(num('0a', 1), 0, 1),
+      tShape: lenY === 0 && lenX > 0,
+      moveErr: num('0m', 0) === 1 || num('1m', 0) === 1,
+      fireErr: num('0f', 0) === 1 || num('1f', 0) === 1,
+      showOuter: outerOp > 0,
+      outerLenX: clamp(num('1v', 2), 0, 20),
+      outerLenY: clamp(num('1l', 2), 0, 20),
+      outerGap: clamp(num('1o', 10), 0, 40),
+      outerThick: clamp(num('1t', 2), 1, 10),
+      outerAlpha: clamp(num('1a', 0.35), 0, 1)
+    };
+  }
+
+  const VERIFIED_ITEMS = VERIFIED_PRESETS
+    .map((p) => parseValCode(p.code, p.label))
+    .filter(Boolean);
+
+  let state = Object.assign({}, VERIFIED_ITEMS[0]);
   let zoom = 1, map = 'range', dummy = true, toastTimer = null;
   let rollPages = [], pageIdx = -1, selectedRollIdx = -1;
 
   const notify = (msg) => {
-    const el = $('liveToast'); el.textContent = msg; el.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+    const el = $('liveToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
   };
-  const codeOf = (s) => `0;P;c;${Math.max(0, COLORS.indexOf(s.color))};h;${s.dot ? 1 : 0};0t;${s.outline ? s.outT : 0};0l;${s.lenX};0v;${s.lenY};0o;${s.gap};0a;${s.alpha};1m;${s.moveErr ? 1 : 0};1f;${s.fireErr ? 1 : 0};s;${s.tShape ? 1 : 0}`;
+
   const pxSizeOf = (s) => {
     const spanX = (s.gap + s.lenX) * 2 + s.thick;
     const spanY = (s.gap + s.lenY) * (s.tShape ? 1 : 2) + s.thick;
-    return Math.max(s.dot ? 3 : 2, spanX, spanY);
+    return Math.round(Math.max(s.dot ? s.dotT : 2, spanX, spanY));
   };
 
   function draw(ctx, w, h, s, sc, bgMap, showDummy, transparent, isMini = false) {
@@ -36,7 +121,6 @@
         ctx.translate(cx, cy);
         ctx.scale(botScale, botScale);
 
-        // Torso & angled shoulder pads
         ctx.fillStyle = armor;
         ctx.beginPath();
         ctx.moveTo(-34, 56);
@@ -48,14 +132,12 @@
         ctx.closePath();
         ctx.fill();
 
-        // Chest core & collar trim
         ctx.strokeStyle = trim;
         ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.fillStyle = 'rgba(185, 28, 52, 0.45)';
         ctx.fillRect(-5, 6, 10, 18);
 
-        // Neck & Range Bot head shell
         ctx.fillStyle = armor;
         ctx.fillRect(-8, -26, 16, 12);
         ctx.beginPath();
@@ -68,11 +150,9 @@
         ctx.fill();
         ctx.stroke();
 
-        // Glowing eye/visor slit
         ctx.fillStyle = '#e11d48';
         ctx.fillRect(-10, -42, 20, 5);
 
-        // Headshot hitbox ring (centered on crosshair)
         ctx.strokeStyle = dark ? 'rgba(217, 119, 36, 0.85)' : 'rgba(185, 28, 52, 0.72)';
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -82,36 +162,59 @@
         ctx.restore();
       }
     }
-    const cx = w / 2, cy = h / 2, g = s.gap * sc, t = Math.max(1, s.thick * sc), o = s.outline ? s.outT * sc : 0;
-    const rect = (x, y, rw, rh) => {
+
+    const cx = w / 2, cy = h / 2;
+    const g = s.gap * sc, t = Math.max(1, s.thick * sc);
+    const o = s.outline ? Math.max(1, s.outT) * sc : 0;
+    const spread = (s.moveErr ? 2 * sc : 0) + (s.fireErr ? 3 * sc : 0);
+
+    const rect = (x, y, rw, rh, alpha) => {
       if (rw <= 0 || rh <= 0) return;
-      if (o > 0) { ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(x - o, y - o, rw + o * 2, rh + o * 2); }
-      ctx.globalAlpha = s.alpha; ctx.fillStyle = s.color; ctx.fillRect(x, y, rw, rh); ctx.globalAlpha = 1;
+      if (o > 0) {
+        ctx.globalAlpha = Math.min(1, alpha * 0.9);
+        ctx.fillStyle = 'rgba(0,0,0,0.9)';
+        ctx.fillRect(x - o, y - o, rw + o * 2, rh + o * 2);
+      }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.color;
+      ctx.fillRect(x, y, rw, rh);
+      ctx.globalAlpha = 1;
     };
-    if (!s.tShape) rect(cx - t / 2, cy - g - s.lenY * sc, t, s.lenY * sc);
-    rect(cx - t / 2, cy + g, t, s.lenY * sc);
-    rect(cx - g - s.lenX * sc, cy - t / 2, s.lenX * sc, t);
-    rect(cx + g, cy - t / 2, s.lenX * sc, t);
-    if (s.dot) rect(cx - sc * 1.5, cy - sc * 1.5, sc * 3, sc * 3);
+
+    if (!s.tShape && s.lenY > 0) rect(cx - t / 2, cy - g - spread - s.lenY * sc, t, s.lenY * sc, s.alpha);
+    if (s.lenY > 0) rect(cx - t / 2, cy + g + spread, t, s.lenY * sc, s.alpha);
+    if (s.lenX > 0) {
+      rect(cx - g - spread - s.lenX * sc, cy - t / 2, s.lenX * sc, t, s.alpha);
+      rect(cx + g + spread, cy - t / 2, s.lenX * sc, t, s.alpha);
+    }
+    if (s.showOuter && s.outerAlpha > 0) {
+      const og = s.outerGap * sc + spread, ot = Math.max(1, s.outerThick * sc);
+      if (!s.tShape && s.outerLenY > 0) rect(cx - ot / 2, cy - og - s.outerLenY * sc, ot, s.outerLenY * sc, s.outerAlpha);
+      if (s.outerLenY > 0) rect(cx - ot / 2, cy + og, ot, s.outerLenY * sc, s.outerAlpha);
+      if (s.outerLenX > 0) {
+        rect(cx - og - s.outerLenX * sc, cy - ot / 2, s.outerLenX * sc, ot, s.outerAlpha);
+        rect(cx + og, cy - ot / 2, s.outerLenX * sc, ot, s.outerAlpha);
+      }
+    }
+    if (s.dot) {
+      const dSize = Math.max(2, (s.dotT || 2) * sc);
+      rect(cx - dSize / 2, cy - dSize / 2, dSize, dSize, s.alpha);
+    }
   }
 
   function makeRollBatch() {
-    const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    return Array.from({ length: 12 }, (_, i) => {
-      const lx = Math.floor(Math.random() * 10);
-      return {
-        color: pick(COLORS), outline: true, outT: pick([0, 1, 2]), dot: pick([0, 1]),
-        lenX: lx, lenY: pick([lx, Math.floor(Math.random() * 10)]), thick: pick([1, 2, 3]),
-        gap: Math.floor(Math.random() * 8), alpha: pick([0.85, 1]),
-        tShape: Math.random() < 0.25, moveErr: false, fireErr: false, label: `Roll #${i + 1}`
-      };
-    });
+    const pool = VERIFIED_ITEMS.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 12).map((item) => Object.assign({}, item));
   }
 
   function renderRollPage() {
     const items = rollPages[pageIdx] || [];
     const grid = $('rollGrid'); grid.innerHTML = '';
-    $('pageInfo').textContent = `Page ${pageIdx + 1} / ${rollPages.length}`;
+    $('pageInfo').textContent = `Page ${pageIdx + 1} / ${rollPages.length} (Listed)`;
     $('prevPageBtn').disabled = pageIdx <= 0;
     $('nextPageBtn').disabled = pageIdx >= rollPages.length - 1;
 
@@ -142,11 +245,35 @@
   }
 
   function renderEditor() {
-    const defs = [['lenX','Len X',0,14],['lenY','Len Y',0,14],['thick','Thick',1,6],['gap','Gap',0,12],['outT','Outline',0,3]];
-    $('editorSliders').innerHTML = defs.map(([k,l,min,max]) => `<div class="field"><label><span>${l}</span><span>${state[k]}</span></label><input type="range" min="${min}" max="${max}" value="${state[k]}" data-k="${k}" /></div>`).join('');
-    $('editorSliders').querySelectorAll('input').forEach((inp) => inp.addEventListener('input', (e) => { state[e.target.dataset.k] = Number(e.target.value); sync(); }));
-    $('swatchRow').innerHTML = COLORS.map((c) => `<button type="button" class="swatch ${state.color === c ? 'active' : ''}" style="background:${c}" data-c="${c}"></button>`).join('');
-    $('swatchRow').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.color = b.dataset.c; sync(); }));
+    const defs = [
+      ['lenX', 'Len X', 0, 14],
+      ['lenY', 'Len Y', 0, 14],
+      ['thick', 'Thick', 1, 6],
+      ['gap', 'Gap', 0, 12],
+      ['outT', 'Outline', 0, 4]
+    ];
+    $('editorSliders').innerHTML = defs
+      .map(([k, l, min, max]) => `<div class="field"><label><span>${l}</span><span>${state[k]}</span></label><input type="range" min="${min}" max="${max}" value="${state[k]}" data-k="${k}" /></div>`)
+      .join('');
+    $('editorSliders').querySelectorAll('input').forEach((inp) =>
+      inp.addEventListener('input', (e) => {
+        state[e.target.dataset.k] = Number(e.target.value);
+        state.rawCode = null;
+        sync();
+      })
+    );
+    $('swatchRow').innerHTML = VAL_COLORS.map(
+      (c, idx) => `<button type="button" title="${c.name}" class="swatch ${state.colorIdx === idx ? 'active' : ''}" style="background:${c.hex}" data-idx="${idx}"></button>`
+    ).join('');
+    $('swatchRow').querySelectorAll('button').forEach((b) =>
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.idx);
+        state.colorIdx = idx;
+        state.color = VAL_COLORS[idx].hex;
+        state.rawCode = null;
+        sync();
+      })
+    );
   }
 
   function updateSens() {
@@ -161,54 +288,112 @@
   function sync() {
     const cv = $('previewCanvas');
     draw(cv.getContext('2d'), cv.width, cv.height, state, zoom, map, dummy, false, false);
-    $('codeOut').textContent = codeOf(state);
-    $('chkOutline').checked = state.outline; $('chkT').checked = state.tShape; $('chkMove').checked = state.moveErr; $('chkFire').checked = state.fireErr;
+    $('codeOut').textContent = state.rawCode || 'Edited locally — paste a verified 0;P; code in Decode Code to export.';
+    $('chkOutline').checked = state.outline;
+    $('chkT').checked = state.tShape;
+    $('chkMove').checked = state.moveErr;
+    $('chkFire').checked = state.fireErr;
     renderEditor();
   }
 
   function copy(text, msg) {
-    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(() => notify(msg)).catch(() => notify('Copy blocked')); return; }
-    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    if (!text) { notify('No raw code to copy'); return; }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => notify(msg)).catch(() => notify('Copy blocked'));
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
     try { document.execCommand('copy'); notify(msg); } catch (_) { notify('Copy blocked'); }
     ta.remove();
   }
 
   const pfp = $('pfpImg');
-  pfp.addEventListener('error', () => { if (!pfp.dataset.tried) { pfp.dataset.tried = '1'; pfp.src = './garou.jpg'; } });
+  pfp.addEventListener('error', () => {
+    if (!pfp.dataset.tried) { pfp.dataset.tried = '1'; pfp.src = './garou.jpg'; }
+  });
 
-  document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('.nav-btn').forEach((x) => x.classList.remove('active')); b.classList.add('active');
-    ['roll','editor','sens','saved','decode'].forEach((p) => $('pane-' + p).classList.toggle('hidden', p !== b.dataset.tab));
-    if (b.dataset.tab === 'saved') {
-      const list = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]');
-      $('savedGrid').innerHTML = list.length ? list.map((_, idx) => `<div class="card" data-i="${idx}">Saved #${idx + 1}</div>`).join('') : '<div style="color:var(--dim);font-size:0.84rem;">No saved presets yet.</div>';
-      $('savedGrid').querySelectorAll('[data-i]').forEach((el) => el.addEventListener('click', () => { state = Object.assign({}, list[el.dataset.i]); sync(); notify('Loaded'); }));
-    }
-  }));
+  document.querySelectorAll('.nav-btn').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      ['roll', 'editor', 'sens', 'saved', 'decode'].forEach((p) =>
+        $('pane-' + p).classList.toggle('hidden', p !== b.dataset.tab)
+      );
+      if (b.dataset.tab === 'saved') {
+        const list = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]');
+        $('savedGrid').innerHTML = list.length
+          ? list.map((item, idx) => `<div class="card" data-i="${idx}">${item.label || `Saved #${idx + 1}`}</div>`).join('')
+          : '<div style="color:var(--dim);font-size:0.84rem;">No saved presets yet.</div>';
+        $('savedGrid').querySelectorAll('[data-i]').forEach((el) =>
+          el.addEventListener('click', () => {
+            state = Object.assign({}, list[el.dataset.i]);
+            sync();
+            notify('Loaded');
+          })
+        );
+      }
+    })
+  );
 
-  document.querySelectorAll('#zoomGroup button').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#zoomGroup button').forEach((x) => x.classList.remove('active')); b.classList.add('active'); zoom = Number(b.dataset.zoom); sync(); }));
-  document.querySelectorAll('#mapGroup [data-map]').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#mapGroup [data-map]').forEach((x) => x.classList.remove('active')); b.classList.add('active'); map = b.dataset.map; sync(); }));
+  document.querySelectorAll('#zoomGroup button').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#zoomGroup button').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      zoom = Number(b.dataset.zoom);
+      sync();
+    })
+  );
+  document.querySelectorAll('#mapGroup [data-map]').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#mapGroup [data-map]').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      map = b.dataset.map;
+      sync();
+    })
+  );
   $('dummyBtn').addEventListener('click', () => { dummy = !dummy; $('dummyBtn').textContent = `Bot: ${dummy ? 'ON' : 'OFF'}`; sync(); });
-  $('chkOutline').addEventListener('change', (e) => { state.outline = e.target.checked; sync(); });
-  $('chkT').addEventListener('change', (e) => { state.tShape = e.target.checked; sync(); });
-  $('chkMove').addEventListener('change', (e) => { state.moveErr = e.target.checked; sync(); });
-  $('chkFire').addEventListener('change', (e) => { state.fireErr = e.target.checked; sync(); });
-  $('rollTopBtn').addEventListener('click', () => { renderRoll(); notify('Rolled 12'); });
-  $('rollInlineBtn').addEventListener('click', () => { renderRoll(); notify('Rolled 12'); });
+  $('chkOutline').addEventListener('change', (e) => { state.outline = e.target.checked; state.rawCode = null; sync(); });
+  $('chkT').addEventListener('change', (e) => { state.tShape = e.target.checked; state.rawCode = null; sync(); });
+  $('chkMove').addEventListener('change', (e) => { state.moveErr = e.target.checked; state.rawCode = null; sync(); });
+  $('chkFire').addEventListener('change', (e) => { state.fireErr = e.target.checked; state.rawCode = null; sync(); });
+  $('rollTopBtn').addEventListener('click', () => { renderRoll(); notify('Shuffled 12 listed codes'); });
+  $('rollInlineBtn').addEventListener('click', () => { renderRoll(); notify('Shuffled 12 listed codes'); });
   $('prevPageBtn').addEventListener('click', () => { if (pageIdx > 0) { pageIdx--; selectedRollIdx = -1; renderRollPage(); } });
   $('nextPageBtn').addEventListener('click', () => { if (pageIdx < rollPages.length - 1) { pageIdx++; selectedRollIdx = -1; renderRollPage(); } });
-  $('copyCodeBtn').addEventListener('click', () => copy(codeOf(state), 'Code copied'));
-  $('copyLinkBtn').addEventListener('click', () => copy(`${location.href.split('#')[0]}#code=${encodeURIComponent(codeOf(state))}`, 'Link copied'));
-  $('saveBtn').addEventListener('click', () => { const list = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); list.unshift(Object.assign({}, state)); localStorage.setItem(SAVE_KEY, JSON.stringify(list.slice(0, 18))); notify('Saved'); });
-  $('pngBtn').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; draw(c.getContext('2d'), 256, 256, state, 2, 'range', false, true); const a = document.createElement('a'); a.download = 'various-crosshair.png'; a.href = c.toDataURL(); a.click(); });
-  $('decodeBtn').addEventListener('click', () => {
-    const p = $('decodeInp').value.trim().split(';');
-    if (!p.includes('P')) { $('decodeMsg').textContent = 'Invalid code.'; return; }
-    const n = (k, d) => { const i = p.indexOf(k); return i > -1 && !Number.isNaN(Number(p[i + 1])) ? Number(p[i + 1]) : d; };
-    state = Object.assign({}, state, { color: COLORS[n('c',0) % COLORS.length], dot: n('h',0), outT: n('0t',1), lenX: n('0l',5), lenY: n('0v',5), gap: n('0o',3), alpha: n('0a',1), moveErr: !!n('1m',0), fireErr: !!n('1f',0), tShape: !!n('s',0) });
-    sync(); $('decodeMsg').textContent = 'Applied.'; notify('Code applied');
+  $('copyCodeBtn').addEventListener('click', () => copy(state.rawCode, 'Listed code copied'));
+  $('copyLinkBtn').addEventListener('click', () => {
+    if (!state.rawCode) { notify('No raw code for link'); return; }
+    copy(`${location.href.split('#')[0]}#code=${encodeURIComponent(state.rawCode)}`, 'Link copied');
   });
-  ['fromGame','toGame','dpiInp','sensInp'].forEach((id) => $(id).addEventListener('input', updateSens));
+  $('saveBtn').addEventListener('click', () => {
+    const list = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]');
+    list.unshift(Object.assign({}, state));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(list.slice(0, 18)));
+    notify('Saved');
+  });
+  $('pngBtn').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    draw(c.getContext('2d'), 256, 256, state, 2, 'range', false, true);
+    const a = document.createElement('a'); a.download = 'various-crosshair.png'; a.href = c.toDataURL(); a.click();
+  });
+  $('decodeBtn').addEventListener('click', () => {
+    const parsed = parseValCode($('decodeInp').value, 'Imported');
+    if (!parsed) { $('decodeMsg').textContent = 'Invalid 0;P; Valorant code.'; return; }
+    state = parsed;
+    sync();
+    $('decodeMsg').textContent = 'Loaded.';
+    notify('Code loaded');
+  });
+  ['fromGame', 'toGame', 'dpiInp', 'sensInp'].forEach((id) => $(id).addEventListener('input', updateSens));
+
+  const hashMatch = location.hash.match(/code=([^&]+)/);
+  if (hashMatch) {
+    const decoded = parseValCode(decodeURIComponent(hashMatch[1]), 'Shared');
+    if (decoded) state = decoded;
+  }
 
   renderRoll(); sync(); updateSens();
 })();
