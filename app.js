@@ -10,10 +10,10 @@
     { name: 'Red', hex: '#ff3b5c' }
   ];
   const YAW = { val: 0.07, cs: 0.022, apex: 0.022, ow: 0.0066, pubg: 0.0022 };
-  const SAVE_KEY = 'varfps_atk_split_v3';
+  const SAVE_KEY = 'varfps_atk_split_v4';
   const $ = (id) => document.getElementById(id);
 
-  // Verified codes collected from public listings (unverified until you test in-game)
+  // Publicly listed pro codes (kept verbatim when selected so edits don't alter them)
   const VERIFIED_PRESETS = [
     { label: 'TenZ', code: '0;s;1;P;c;5;h;0;m;1;0l;4;0o;2;0a;1;0f;0;1b;0;S;c;4;o;1' },
     { label: 'Demon1', code: '0;P;c;0;h;0;f;0;0l;3;0o;2;0a;1;0f;0;1b;0' },
@@ -33,8 +33,55 @@
   ];
 
   const clamp = (n, min, max) => Math.max(min, Math.min(max, Number.isFinite(n) ? n : min));
+  const fmtOp = (n) => {
+    const v = clamp(n, 0, 1);
+    return Number(v.toFixed(3)).toString();
+  };
 
-  function parseValCode(raw, label = 'Custom') {
+  // Builds a standard 0;P; code for Custom & Random rolls.
+  // T-shape sets top inner/outer lengths (0l/1l) to 0 instead of using a non-standard flag.
+  function buildValCode(s) {
+    const c = clamp(Math.round(s.colorIdx ?? 0), 0, VAL_COLORS.length - 1);
+    const dot = s.dot ? 1 : 0;
+    const dotT = clamp(Math.round(s.dotT ?? 2), 1, 6);
+    const outB = s.outline ? 1 : 0;
+    const outT = s.outline ? clamp(Math.round(s.outT ?? 1), 1, 6) : 0;
+    const lenY = clamp(Math.round(s.lenY ?? 5), 0, 20);
+    const topL = s.tShape ? 0 : lenY;
+    const lenX = clamp(Math.round(s.lenX ?? 5), 0, 20);
+    const gap = clamp(Math.round(s.gap ?? 3), 0, 20);
+    const alpha = fmtOp(s.alpha ?? 1);
+    const move = s.moveErr ? 1 : 0;
+    const fire = s.fireErr ? 1 : 0;
+
+    return [
+      '0;P',
+      `c;${c}`,
+      `h;${dot}`,
+      `d;${dot}`,
+      `t;${dotT}`,
+      `z;${dotT}`,
+      `f;0`,
+      `0b;${outB}`,
+      `0t;${outT}`,
+      `0l;${topL}`,
+      `0v;${lenX}`,
+      `0o;${gap}`,
+      `0a;${alpha}`,
+      `0m;${move}`,
+      `0f;${fire}`,
+      `1b;0`,
+      `1t;0`,
+      `1l;0`,
+      `1v;0`,
+      `1o;0`,
+      `1a;0`,
+      `1m;${move}`,
+      `1f;${fire}`
+    ].join(';');
+  }
+
+  function parseValCode(raw, label = 'Custom', source = 'CUSTOM') {
     const code = String(raw || '').trim();
     const parts = code.split(';');
     const pIdx = parts.indexOf('P');
@@ -58,6 +105,7 @@
 
     return {
       label,
+      source,
       rawCode: code,
       colorIdx,
       color: VAL_COLORS[colorIdx].hex,
@@ -83,7 +131,7 @@
   }
 
   const VERIFIED_ITEMS = VERIFIED_PRESETS
-    .map((p) => parseValCode(p.code, p.label))
+    .map((p) => parseValCode(p.code, p.label, 'PRO'))
     .filter(Boolean);
 
   let state = Object.assign({}, VERIFIED_ITEMS[0]);
@@ -97,6 +145,8 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
   };
+
+  const activeCodeOf = (s) => (s.source === 'PRO' && s.rawCode ? s.rawCode : buildValCode(s));
 
   const pxSizeOf = (s) => {
     const spanX = (s.gap + s.lenX) * 2 + s.thick;
@@ -202,19 +252,52 @@
     }
   }
 
+  function makeRandomItem(idx) {
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const colorIdx = Math.floor(Math.random() * VAL_COLORS.length);
+    const tShape = Math.random() < 0.22;
+    const lenX = pick([0, 2, 3, 4, 5, 6, 7]);
+    const lenY = tShape ? Math.max(3, pick([lenX, 4, 5, 6])) : pick([lenX, 0, 3, 4, 5, 6]);
+    const item = {
+      label: `Rand #${idx + 1}`,
+      source: 'RANDOM',
+      rawCode: null,
+      colorIdx,
+      color: VAL_COLORS[colorIdx].hex,
+      outline: Math.random() < 0.85,
+      outT: pick([1, 1, 2]),
+      dot: pick([0, 1]),
+      dotT: pick([1, 2, 3]),
+      lenX,
+      lenY,
+      thick: pick([1, 2, 2, 3]),
+      gap: pick([0, 1, 2, 3, 4, 5]),
+      alpha: pick([0.85, 1, 1]),
+      tShape,
+      moveErr: false,
+      fireErr: false,
+      showOuter: false,
+      outerLenX: 0,
+      outerLenY: 0,
+      outerGap: 0,
+      outerThick: 0,
+      outerAlpha: 0
+    };
+    item.rawCode = buildValCode(item);
+    return item;
+  }
+
+  // Mixes pro presets with fresh random 0;P; rolls on every page
   function makeRollBatch() {
-    const pool = VERIFIED_ITEMS.slice();
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    return pool.slice(0, 12).map((item) => Object.assign({}, item));
+    const pros = VERIFIED_ITEMS.slice().sort(() => Math.random() - 0.5).slice(0, 6);
+    const rands = Array.from({ length: 6 }, (_, i) => makeRandomItem(i));
+    return pros.concat(rands).sort(() => Math.random() - 0.5).map((item) => Object.assign({}, item));
   }
 
   function renderRollPage() {
     const items = rollPages[pageIdx] || [];
     const grid = $('rollGrid'); grid.innerHTML = '';
-    $('pageInfo').textContent = `Page ${pageIdx + 1} / ${rollPages.length} (Listed)`;
+    $('pageInfo').textContent = `Page ${pageIdx + 1} / ${rollPages.length} (Pro + Random)`;
     $('prevPageBtn').disabled = pageIdx <= 0;
     $('nextPageBtn').disabled = pageIdx >= rollPages.length - 1;
 
@@ -224,7 +307,7 @@
       const cv = document.createElement('canvas'); cv.width = 160; cv.height = 84;
       draw(cv.getContext('2d'), 160, 84, item, 1, 'range', true, false, true);
       const meta = document.createElement('div'); meta.className = 'card-meta';
-      meta.innerHTML = `<span>${item.label}</span><span class="px-badge">${pxSizeOf(item)} px</span>`;
+      meta.innerHTML = `<span>${item.label}</span><span class="px-badge">${item.source} · ${pxSizeOf(item)}px</span>`;
       card.append(cv, meta);
       card.addEventListener('click', () => {
         selectedRollIdx = i;
@@ -258,7 +341,9 @@
     $('editorSliders').querySelectorAll('input').forEach((inp) =>
       inp.addEventListener('input', (e) => {
         state[e.target.dataset.k] = Number(e.target.value);
-        state.rawCode = null;
+        state.source = 'CUSTOM';
+        state.label = 'Custom';
+        state.rawCode = buildValCode(state);
         sync();
       })
     );
@@ -270,7 +355,9 @@
         const idx = Number(b.dataset.idx);
         state.colorIdx = idx;
         state.color = VAL_COLORS[idx].hex;
-        state.rawCode = null;
+        state.source = 'CUSTOM';
+        state.label = 'Custom';
+        state.rawCode = buildValCode(state);
         sync();
       })
     );
@@ -288,7 +375,9 @@
   function sync() {
     const cv = $('previewCanvas');
     draw(cv.getContext('2d'), cv.width, cv.height, state, zoom, map, dummy, false, false);
-    $('codeOut').textContent = state.rawCode || 'Edited locally — paste a verified 0;P; code in Decode Code to export.';
+    const code = activeCodeOf(state);
+    const tag = state.source === 'PRO' ? '[PRO]' : state.source === 'RANDOM' ? '[RAND · TEST]' : '[CUSTOM]';
+    $('codeOut').textContent = `${tag} ${code}`;
     $('chkOutline').checked = state.outline;
     $('chkT').checked = state.tShape;
     $('chkMove').checked = state.moveErr;
@@ -297,7 +386,7 @@
   }
 
   function copy(text, msg) {
-    if (!text) { notify('No raw code to copy'); return; }
+    if (!text) { notify('No code to copy'); return; }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(() => notify(msg)).catch(() => notify('Copy blocked'));
       return;
@@ -355,22 +444,23 @@
     })
   );
   $('dummyBtn').addEventListener('click', () => { dummy = !dummy; $('dummyBtn').textContent = `Bot: ${dummy ? 'ON' : 'OFF'}`; sync(); });
-  $('chkOutline').addEventListener('change', (e) => { state.outline = e.target.checked; state.rawCode = null; sync(); });
-  $('chkT').addEventListener('change', (e) => { state.tShape = e.target.checked; state.rawCode = null; sync(); });
-  $('chkMove').addEventListener('change', (e) => { state.moveErr = e.target.checked; state.rawCode = null; sync(); });
-  $('chkFire').addEventListener('change', (e) => { state.fireErr = e.target.checked; state.rawCode = null; sync(); });
-  $('rollTopBtn').addEventListener('click', () => { renderRoll(); notify('Shuffled 12 listed codes'); });
-  $('rollInlineBtn').addEventListener('click', () => { renderRoll(); notify('Shuffled 12 listed codes'); });
+  $('chkOutline').addEventListener('change', (e) => { state.outline = e.target.checked; state.source = 'CUSTOM'; state.rawCode = buildValCode(state); sync(); });
+  $('chkT').addEventListener('change', (e) => { state.tShape = e.target.checked; state.source = 'CUSTOM'; state.rawCode = buildValCode(state); sync(); });
+  $('chkMove').addEventListener('change', (e) => { state.moveErr = e.target.checked; state.source = 'CUSTOM'; state.rawCode = buildValCode(state); sync(); });
+  $('chkFire').addEventListener('change', (e) => { state.fireErr = e.target.checked; state.source = 'CUSTOM'; state.rawCode = buildValCode(state); sync(); });
+  $('rollTopBtn').addEventListener('click', () => { renderRoll(); notify('Rolled Pro + Random'); });
+  $('rollInlineBtn').addEventListener('click', () => { renderRoll(); notify('Rolled Pro + Random'); });
   $('prevPageBtn').addEventListener('click', () => { if (pageIdx > 0) { pageIdx--; selectedRollIdx = -1; renderRollPage(); } });
   $('nextPageBtn').addEventListener('click', () => { if (pageIdx < rollPages.length - 1) { pageIdx++; selectedRollIdx = -1; renderRollPage(); } });
-  $('copyCodeBtn').addEventListener('click', () => copy(state.rawCode, 'Listed code copied'));
+  $('copyCodeBtn').addEventListener('click', () => copy(activeCodeOf(state), `${state.source} code copied`));
   $('copyLinkBtn').addEventListener('click', () => {
-    if (!state.rawCode) { notify('No raw code for link'); return; }
-    copy(`${location.href.split('#')[0]}#code=${encodeURIComponent(state.rawCode)}`, 'Link copied');
+    const code = activeCodeOf(state);
+    copy(`${location.href.split('#')[0]}#code=${encodeURIComponent(code)}`, 'Link copied');
   });
   $('saveBtn').addEventListener('click', () => {
     const list = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]');
-    list.unshift(Object.assign({}, state));
+    const copyItem = Object.assign({}, state, { rawCode: activeCodeOf(state) });
+    list.unshift(copyItem);
     localStorage.setItem(SAVE_KEY, JSON.stringify(list.slice(0, 18)));
     notify('Saved');
   });
@@ -380,7 +470,7 @@
     const a = document.createElement('a'); a.download = 'various-crosshair.png'; a.href = c.toDataURL(); a.click();
   });
   $('decodeBtn').addEventListener('click', () => {
-    const parsed = parseValCode($('decodeInp').value, 'Imported');
+    const parsed = parseValCode($('decodeInp').value, 'Imported', 'CUSTOM');
     if (!parsed) { $('decodeMsg').textContent = 'Invalid 0;P; Valorant code.'; return; }
     state = parsed;
     sync();
@@ -391,7 +481,7 @@
 
   const hashMatch = location.hash.match(/code=([^&]+)/);
   if (hashMatch) {
-    const decoded = parseValCode(decodeURIComponent(hashMatch[1]), 'Shared');
+    const decoded = parseValCode(decodeURIComponent(hashMatch[1]), 'Shared', 'CUSTOM');
     if (decoded) state = decoded;
   }
 
